@@ -1,0 +1,64 @@
+{
+  "name": "dsh-plugin-dafeiyu-pet",
+  "version": "0.1.0",
+  "description": "互动版大肥鱼桌宠的 DSH 插件：在 DSH 设置 → 通用 中一键开关透明桌面宠物（行走/拖拽/喂食/聊天）。Interactive BigFish desktop-pet plugin for DeepSeek Harness.",
+  "author": "dsh-plugin-dafeiyu-pet contributors",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/minghaoxia61-web/dsh-dafeiyu.git"
+  },
+  "homepage": "https://github.com/minghaoxia61-web/dsh-dafeiyu#readme",
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": {
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "default": "./client.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/",
+    "client.js",
+    "scripts/",
+    "pet/",
+    "README.md",
+    "README_EN.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-connection",
+        "@deepseek-ai/dsh-client-runtime",
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-settings",
+        "@deepseek-ai/dsh-api-remotes"
+      ],
+      "immediately": true
+    }
+  },
+  "dependencies": {
+    "@deepseek-ai/schemastery": "^3.18.1"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "^4.0.1",
+    "@deepseek-ai/dsh-settings": "^0.1.0-rc.6"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "desktop-pet",
+    "桌面宠物",
+    "大肥鱼",
+    "鲸鱼娘"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
+}

@@ -1,0 +1,16 @@
+# Node / npm
+node_modules/
+*.tgz
+
+# Python 桌宠（pet/ 下的运行时产物）
+pet/.venv/
+pet/config.json
+pet/__pycache__/
+pet/*.pyc
+pet/dist/
+pet/build/
+
+# 本地杂物
+wheelhouse/
+.tmp/
+*.log
