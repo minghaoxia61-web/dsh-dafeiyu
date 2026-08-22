@@ -1,4 +1,4 @@
-/* dsh-plugin-dafeiyu-pet v0.3.0 — 大肥鱼双形态桌宠
+/* dsh-plugin-dafeiyu-pet v0.3.1 — 大肥鱼双形态桌宠
  * 一只住在 DSH Web GUI 角落的 Q 版女仆鲸鱼娘：
  *  - 可拖动（松手吸附角落、快速甩出回弹）
  *  - 单击/长按/双击/悬停/滚轮/右键菜单 多种交互
@@ -18,6 +18,11 @@ window.__ModuleLoader__.load({
     var SPRITE = "/dafeiyu-pet-assets/whale-pet.png";
     var SPRITE_BASE = "/dafeiyu-pet-assets/pet/";
     var PREFS_KEY = "dshPetPrefs.v3";
+    var DESKTOP_MODE_EVENT = "dafeiyu:desktop-mode";
+
+    function notifyDesktopMode(enabled) {
+      try { window.dispatchEvent(new CustomEvent(DESKTOP_MODE_EVENT, { detail: { enabled: enabled === true } })); } catch (e) {}
+    }
 
     function DesktopPetToggle() {
       var state = react.useState(false), enabled = state[0], setEnabled = state[1];
@@ -30,6 +35,7 @@ window.__ModuleLoader__.load({
           if (cancelled) return;
           setEnabled(data.enabled === true);
           setAvailable(data.available !== false);
+          notifyDesktopMode(data.enabled === true);
         }).catch(function () { if (!cancelled) setAvailable(false); });
         return function () { cancelled = true; };
       }, []);
@@ -41,7 +47,10 @@ window.__ModuleLoader__.load({
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ enabled: next })
         }).then(function (res) { return res.json(); }).then(function (data) {
-          if (data && data.ok) setEnabled(data.enabled === true);
+          if (data && data.ok) {
+            setEnabled(data.enabled === true);
+            notifyDesktopMode(data.enabled === true);
+          }
         }).finally(function () { setBusy(false); });
       }
 
@@ -50,7 +59,7 @@ window.__ModuleLoader__.load({
         children: [
           jsx.jsxs("div", { children: [
             jsx.jsx("div", { style: { color: "var(--dsw-alias-label-primary)", fontSize: "14px", lineHeight: "22px" }, children: "大肥鱼桌面版" }),
-            jsx.jsx("div", { style: { color: "var(--dsw-alias-label-tertiary)", fontSize: "12px", lineHeight: "18px" }, children: available ? "网页鲸鱼娘已自动启用；这里控制可走出窗口的 PySide6 桌宠。" : "未找到桌面版运行环境，网页鲸鱼娘仍可正常使用。" })
+            jsx.jsx("div", { style: { color: "var(--dsw-alias-label-tertiary)", fontSize: "12px", lineHeight: "18px" }, children: available ? "Web 版与桌面版互斥显示；开启桌面版后会自动隐藏右下角 Web 鲸鱼娘。" : "未找到桌面版运行环境，网页鲸鱼娘仍可正常使用。" })
           ] }),
           jsx.jsx("button", {
             type: "button", disabled: busy || !available, "aria-pressed": enabled,
@@ -90,6 +99,15 @@ window.__ModuleLoader__.load({
       music:    { fps: 12, loop: true,  prio: 0,  particle: "note" },
       swim:     { fps: 8,  loop: true,  prio: 0,  particle: "bubble" },
       wait:     { fps: 8,  loop: true,  prio: 1 },
+    };
+    // 插件随包携带的确定帧数。直接组装 URL，避免每次点播前串行发送
+    // 42/63 次图片探测请求，导致用户只看到动作名称气泡却迟迟不换动作。
+    var FRAME_COUNTS = {
+      angry: 41, blush: 41, cry: 41, dance: 62, drag: 41, eat: 41,
+      happy: 62, idle: 41, music: 62, sit: 41, sit_eat: 41,
+      sit_happy: 41, sit_sleep: 41, sit_stretch: 41, sit_think: 41,
+      sit_wave: 41, sleep: 41, stretch: 41, surprise: 41, swim: 41,
+      think: 41, wait: 41, wave: 41
     };
 
     // ============ 台词库（按场景） ============
@@ -198,16 +216,16 @@ window.__ModuleLoader__.load({
         name = resolveAction(name); // 坐姿时映射到坐姿版动作
         var spec = ACTIONS[name] || { fps: 8, loop: false, prio: 99 };
         var prio = opts.prio != null ? opts.prio : spec.prio;
-        if (!name || name === current.name) return;
+        if (!name || (name === current.name && !opts.restart)) return false;
         var curSpec = ACTIONS[current.name] || {};
         var isBase = (name === "idle" || name === "sit");
         if (!isBase) {
-          if (curSpec.sleep && prio > 0) return; // 睡觉只能被用户动作/唤醒打断
-          if (prio > current.prio) return;       // 低优先级不能打断高优先级
+          if (curSpec.sleep && prio > 0) return false; // 睡觉只能被用户动作/唤醒打断
+          if (prio > current.prio) return false;       // 低优先级不能打断高优先级
         } else {
           // 基线动作（idle/sit）：允许让位切入；但睡觉时 sit 不可切入（idle 用于唤醒）
-          if (curSpec.sleep && name === "sit") return;
-          if (current.prio === 0) return;        // 用户动作播放中不切基线（完成回退会先置空 current）
+          if (curSpec.sleep && name === "sit") return false;
+          if (current.prio === 0) return false;        // 用户动作播放中不切基线（完成回退会先置空 current）
         }
         // 用户动作打断状态动作 → 记下恢复目标
         if (current.name && current.prio === 1 && prio === 0) resumeOnDone = current.name;
@@ -228,8 +246,9 @@ window.__ModuleLoader__.load({
           }
           playing = name;
           frameList = frames;
-          frameIdx = 0;
+          frameIdx = 1;
           if (frameTimer) clearInterval(frameTimer);
+          img.src = frameList[0];
           var fps = spec.fps || 8;
           frameTimer = setInterval(function () {
             if (!frameList.length || playing !== name) return;
@@ -246,6 +265,7 @@ window.__ModuleLoader__.load({
             }
           }, 1000 / fps);
         });
+        return true;
       }
 
       function setStaticSprite() {
@@ -256,6 +276,13 @@ window.__ModuleLoader__.load({
 
       // ---------- 帧探测（桥接 /media/pet/<action>_0/<i>.png） ----------
       function probeFrames(action, cb) {
+        var knownCount = FRAME_COUNTS[action];
+        if (knownCount) {
+          var known = [];
+          for (var n = 1; n <= knownCount; n++) known.push(SPRITE_BASE + action + "_0/" + n + ".png");
+          cb(known);
+          return;
+        }
         var list = [];
         var dirs = [action + "_0", action];
         var dirIdx = 0;
@@ -339,8 +366,7 @@ window.__ModuleLoader__.load({
         if (spec && spec.particle) spawnParticles(spec.particle);
       }
       function playActionFx(name, opts) {
-        playAction(name, opts);
-        fxFor(name);
+        if (playAction(name, opts) !== false) fxFor(name);
       }
 
       // ---------- 空闲分级 ----------
@@ -681,7 +707,7 @@ window.__ModuleLoader__.load({
       pet.setAttribute("data-dsh-pet", "root");
       pet.style.cssText = [
         "position:fixed", "right:24px", "bottom:20px", "z-index:99999",
-        "width:" + Math.round(130 * prefs.scale) + "px", "cursor:grab", "user-select:none",
+        "width:" + Math.round(130 * prefs.scale) + "px", "height:" + Math.round(130 * prefs.scale) + "px", "cursor:grab", "user-select:none",
         "opacity:" + prefs.opacity,
       ].join(";");
       // 位置恢复在 mount() 中执行（需 pet 挂载后才能取真实尺寸与输入框位置）
@@ -792,8 +818,19 @@ window.__ModuleLoader__.load({
       }
       function applySnap(pt, animate) {
         if (animate) pet.style.transition = "left .25s cubic-bezier(.34,1.56,.64,1), top .25s cubic-bezier(.34,1.56,.64,1)";
-        pet.style.left = pt.x + "px";
-        pet.style.top = pt.y + "px";
+        // 四角使用对应 CSS 边距，不依赖图片尚未加载时可能为 0 的高度。
+        if (pt.id === "corner-br") {
+          pet.style.left = "auto"; pet.style.top = "auto"; pet.style.right = "16px"; pet.style.bottom = "16px";
+        } else if (pt.id === "corner-bl") {
+          pet.style.left = "16px"; pet.style.top = "auto"; pet.style.right = "auto"; pet.style.bottom = "16px";
+        } else if (pt.id === "corner-tr") {
+          pet.style.left = "auto"; pet.style.top = "16px"; pet.style.right = "16px"; pet.style.bottom = "auto";
+        } else if (pt.id === "corner-tl") {
+          pet.style.left = "16px"; pet.style.top = "16px"; pet.style.right = "auto"; pet.style.bottom = "auto";
+        } else {
+          pet.style.left = pt.x + "px"; pet.style.top = pt.y + "px";
+          pet.style.right = "auto"; pet.style.bottom = "auto";
+        }
         setTimeout(function () { pet.style.transition = ""; }, 300);
         prefs.snapId = pt.id;
         prefs.left = pt.x; prefs.top = pt.y;
@@ -944,6 +981,7 @@ window.__ModuleLoader__.load({
         var step = e.deltaY < 0 ? 0.05 : -0.05;
         prefs.scale = Math.min(1.5, Math.max(0.8, (prefs.scale || 1) + step));
         pet.style.width = Math.round(130 * prefs.scale) + "px";
+        pet.style.height = Math.round(130 * prefs.scale) + "px";
         savePrefs();
       }, { passive: false });
 
@@ -1010,7 +1048,7 @@ window.__ModuleLoader__.load({
           d.addEventListener("click", function (e) {
             e.stopPropagation();
             pickerIdx = i;
-            playActionFx(a, { prio: 0 });
+            playActionFx(a, { prio: 0, restart: true });
             showBubble("「" + (PICKER_NAMES[a] || a) + "」", 1500);
             closePicker();
           });
@@ -1124,6 +1162,7 @@ window.__ModuleLoader__.load({
         size.addEventListener("input", function () {
           prefs.scale = parseInt(size.value, 10) / 100;
           pet.style.width = Math.round(130 * prefs.scale) + "px";
+          pet.style.height = Math.round(130 * prefs.scale) + "px";
           savePrefs();
         });
         panel.appendChild(row("大小 " + Math.round(prefs.scale * 100) + "%", size));
@@ -1174,6 +1213,7 @@ window.__ModuleLoader__.load({
 
       // ---------- 隐藏 / 恢复 ----------
       function hidePet() {
+        if (desktopMode) return;
         closeMenu(); closePanel();
         pet.style.display = "none";
         if (!chip) {
@@ -1190,6 +1230,48 @@ window.__ModuleLoader__.load({
           document.body.appendChild(chip);
         }
       }
+
+      // Web 版和可走出窗口的 PySide6 桌面版只显示一个，避免用户看到“双桌宠”。
+      var desktopMode = false;
+      function setDesktopMode(enabled) {
+        desktopMode = enabled === true;
+        closeMenu(); closePanel(); closePicker();
+        if (desktopMode) {
+          pet.style.display = "none";
+          bubble.style.display = "none";
+          if (chip && chip.parentNode) chip.parentNode.removeChild(chip);
+          chip = null;
+        } else {
+          pet.style.display = "";
+          setCurrent(null, 99);
+          playAction(currentBaseline, { restart: true });
+        }
+      }
+      var initialLayoutFixed = false;
+      function fixInitialLayoutAfterImageLoad() {
+        if (initialLayoutFixed || !pet.parentNode) return;
+        var loadedRect = pet.getBoundingClientRect();
+        if (loadedRect.width < 1 || loadedRect.height < 1) return;
+        initialLayoutFixed = true;
+        if (prefs.snapId) {
+          var loadedPoints = snapPoints();
+          for (var li = 0; li < loadedPoints.length; li++) {
+            if (loadedPoints[li].id === prefs.snapId) { applySnap(loadedPoints[li], false); return; }
+          }
+        }
+        var loadedLeft = Math.max(4, Math.min(window.innerWidth - loadedRect.width - 4, loadedRect.left));
+        var loadedTop = Math.max(4, Math.min(window.innerHeight - loadedRect.height - 4, loadedRect.top));
+        pet.style.left = loadedLeft + "px";
+        pet.style.top = loadedTop + "px";
+        pet.style.right = "auto"; pet.style.bottom = "auto";
+        prefs.left = loadedLeft; prefs.top = loadedTop;
+        savePrefs();
+      }
+      img.addEventListener("load", fixInitialLayoutAfterImageLoad);
+      function onDesktopMode(event) {
+        setDesktopMode(!!(event && event.detail && event.detail.enabled));
+      }
+      window.addEventListener(DESKTOP_MODE_EVENT, onDesktopMode);
 
       // ---------- 挂载 ----------
       function mount() {
@@ -1211,8 +1293,14 @@ window.__ModuleLoader__.load({
           }
           if (snapFound && prefs.snapId.indexOf("composer") === 0) currentBaseline = "sit";
         } else if (prefs.left != null && prefs.top != null) {
-          pet.style.left = prefs.left + "px";
-          pet.style.top = prefs.top + "px";
+          // 旧版保存的绝对坐标可能来自不同窗口尺寸，恢复时夹回可见区域。
+          var mountedRect = pet.getBoundingClientRect();
+          var safeLeft = Math.max(4, Math.min(window.innerWidth - mountedRect.width - 4, prefs.left));
+          var safeTop = Math.max(4, Math.min(window.innerHeight - mountedRect.height - 4, prefs.top));
+          pet.style.left = safeLeft + "px";
+          pet.style.top = safeTop + "px";
+          prefs.left = safeLeft; prefs.top = safeTop;
+          savePrefs();
         }
         initSprites();
         document.addEventListener("visibilitychange", onVisibility);
@@ -1228,7 +1316,12 @@ window.__ModuleLoader__.load({
         lastChimeHour = new Date().getHours();
         try { lastNightRemind = new Date().toLocaleDateString(); } catch (e) {}
         microTimer = setInterval(microTick, 10000);
-        if (DEBUG) { try { showBubble("🐳 鲸鱼娘 v0.3 就绪", 2500); } catch (e) {} }
+        fetch("/dafeiyu-pet", { cache: "no-store" }).then(function (res) { return res.json(); }).then(function (data) {
+          setDesktopMode(data.enabled === true);
+          if (DEBUG && !desktopMode) { try { showBubble("🐳 鲸鱼娘 v0.3.1 就绪", 2500); } catch (e) {} }
+        }).catch(function () {
+          if (DEBUG) { try { showBubble("🐳 鲸鱼娘 v0.3.1 就绪", 2500); } catch (e) {} }
+        });
       }
       function initSprites() {
         // 走 playAction 的 token 机制，避免与后续动作的帧探测竞态
@@ -1258,6 +1351,8 @@ window.__ModuleLoader__.load({
           window.removeEventListener("resize", onResize);
           document.removeEventListener("visibilitychange", onVisibility);
           window.removeEventListener("blur", onBlur);
+          window.removeEventListener(DESKTOP_MODE_EVENT, onDesktopMode);
+          img.removeEventListener("load", fixInitialLayoutAfterImageLoad);
           delete document.body.dataset[MARKER];
         };
       });

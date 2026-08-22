@@ -64,7 +64,8 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -SetupPet
 ```
 
 完全退出并重新打开 DSH Desktop。Web 形态会自动出现；桌面形态可在
-**设置 → 通用 → 大肥鱼桌面版**中显示或隐藏。
+**设置 → 通用 → 大肥鱼桌面版**中显示或隐藏。两种形态互斥：开启桌面版时
+右下角 Web 鲸鱼娘会自动隐藏，关闭桌面版后恢复，并且桌面进程有单实例保护。
 
 `dsh web` profile：
 

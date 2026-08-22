@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-dafeiyu-pet",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "大肥鱼双形态桌宠：DSH Web 23 套序列帧动作、完整状态联动与 PySide6 桌面互动宠物。",
   "author": "dsh-plugin-dafeiyu-pet contributors",
   "repository": {

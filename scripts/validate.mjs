@@ -30,6 +30,14 @@ for (const [action, frameCount] of Object.entries(expected)) {
 await access(resolve(root, "assets", "whale-pet.png"), constants.R_OK);
 if (!client.includes("/dafeiyu-pet-assets/pet/")) throw new Error("客户端未使用同源动作素材路由");
 if (!client.includes('id: "dsh-plugin-dafeiyu-pet"')) throw new Error("客户端模块 ID 不匹配");
+if (!client.includes("var FRAME_COUNTS")) throw new Error("客户端未使用内置帧数，动作点播仍可能被串行探测阻塞");
+if (!client.includes("DESKTOP_MODE_EVENT")) throw new Error("Web/桌面形态未实现互斥切换");
+
+const server = await readFile(resolve(root, "lib/index.js"), "utf8");
+const safeMatch = server.match(/const SAFE_ASSET_PATH = (\/.+\/[a-z]*);/);
+if (!safeMatch || !new RegExp(safeMatch[1].slice(1, safeMatch[1].lastIndexOf("/")), safeMatch[1].slice(safeMatch[1].lastIndexOf("/") + 1)).test("pet/idle_0/1.png")) {
+  throw new Error("素材路由白名单不接受实际的 action_0 帧目录");
+}
 
 for (const file of ["lib/index.js", "client.js"]) {
   const result = spawnSync(process.execPath, ["--check", resolve(root, file)], { encoding: "utf8" });

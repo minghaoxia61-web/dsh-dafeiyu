@@ -63,6 +63,19 @@ SIZE_LEVELS = {"小": 0.55, "中": 0.7, "大": 0.9}
 SPEED = 380.0
 TICK = 20
 
+_INSTANCE_MUTEX = None
+
+
+def acquire_single_instance():
+    """桌面版只允许一个进程，防止 DSH 热重载后生成重复桌宠。"""
+    global _INSTANCE_MUTEX
+    if os.name != "nt":
+        return True
+    kernel32 = ctypes.windll.kernel32
+    kernel32.CreateMutexW.restype = ctypes.c_void_p
+    _INSTANCE_MUTEX = kernel32.CreateMutexW(None, False, "Local\\DSHDafeiyuDesktopPet")
+    return bool(_INSTANCE_MUTEX) and kernel32.GetLastError() != 183
+
 LINES = [
     "梁白开，更适合国人的大硬鲸模型",
     "五梁威力，变身！",
@@ -1025,15 +1038,17 @@ class PetWindow(QWidget):
 
 
 def main():
+    if not acquire_single_instance():
+        return 0
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
     w = PetWindow()
-    sys.exit(app.exec())
+    return app.exec()
 
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except Exception as ex:
         try:
             app = QApplication.instance() or QApplication(sys.argv)
