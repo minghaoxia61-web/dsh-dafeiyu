@@ -28,3 +28,7 @@ SOFTWARE.
   （DeepSeek V4 Pro 二创「鲸鱼娘·大肥鱼」透明桌面宠物），MIT 协议。
   大肥鱼形象与台词取材自 DeepSeek / 鲸鱼娘 / 大肥鱼社区梗。
   原仓库贡献者：Cpanoe（AI 对话/天气/系统监控/打包配置）、B-A-A-GE（朝向修复）。
+
+- DSH Web 鲸鱼娘的动作引擎与 23 套序列帧素材源自
+  https://github.com/xituisuany-max/dsh-client-ui-pet ，MIT 协议。
+  原实现包含多吸附点、会话状态联动、动作选择器、Token 汇报、粒子效果与偏好设置。

@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  安装 dsh-plugin-dafeiyu-pet 到 DeepSeek Harness (DSH) 的 profile。
+  安装“大肥鱼双形态桌宠”到 DeepSeek Harness (DSH) 的 profile。
 
 .DESCRIPTION
   脚本做三件事（全部幂等，可重复执行）：
@@ -59,7 +59,7 @@ $Link = Join-Path $ProfilesNodeModules "dsh-plugin-dafeiyu-pet"
 if (Test-Path $Link) {
     $item = Get-Item $Link -Force
     if ($item.LinkType -ne "Junction") { throw "$Link 已存在但不是 junction，请先手动处理" }
-    $linkTarget = (Resolve-Path $Link).Path
+    $linkTarget = [System.IO.Path]::GetFullPath([string]$item.Target)
     $repoFull = [System.IO.Path]::GetFullPath($RepoRoot)
     if ([string]::Equals($linkTarget, $repoFull, [System.StringComparison]::OrdinalIgnoreCase)) {
         Write-Host "==> junction 已就绪: $Link"
@@ -150,5 +150,6 @@ Write-Host "==============================================="
 Write-Host "✅ 安装完成！下一步："
 Write-Host "   1. 完全退出 DSH Desktop（托盘退出，不是关标签页）"
 Write-Host "   2. 重新打开 DSH Desktop"
-Write-Host "   3. 进入 设置 → 通用，找到「大肥鱼桌宠」开关并打开"
+Write-Host "   3. Web 鲸鱼娘会自动显示，右键可点播 23 套动作和打开设置"
+Write-Host "   4. 设置 → 通用 →「大肥鱼桌面版」可控制 Windows 透明桌宠"
 Write-Host "==============================================="

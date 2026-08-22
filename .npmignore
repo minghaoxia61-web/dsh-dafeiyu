@@ -1,0 +1,11 @@
+node_modules/
+*.tgz
+pet/.venv/
+pet/config.json
+pet/__pycache__/
+pet/*.pyc
+pet/dist/
+pet/build/
+wheelhouse/
+.tmp/
+*.log

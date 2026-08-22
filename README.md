@@ -1,115 +1,100 @@
 <div align="center">
 
-# dsh-plugin-dafeiyu-pet 🐋
+# 大肥鱼双形态桌宠 🐋
 
-**互动版「鲸鱼娘·大肥鱼」桌宠插件 · for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (DSH)**
-
-[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078d6.svg)](https://github.com/minghaoxia61-web/dsh-dafeiyu)
-[![dsh-plugin](https://img.shields.io/badge/dsh-plugin-ready-8A2BE2.svg)](https://github.com/topics/dsh-plugin)
-![GitHub stars](https://img.shields.io/github/stars/minghaoxia61-web/dsh-dafeiyu?style=social)
+**DSH Web 23 套序列帧动作 + Windows PySide6 透明桌宠**
 
 </div>
 
-![预览](docs/images/preview.png)
+本插件融合了两套实现：
 
-> **它是「互动玩具版」桌宠**：三视图行走、拖拽、喂食、回嘴、AI 聊天、天气、系统监控。
-> 与 [QCYTSN/dsh-dafeiyu](https://github.com/QCYTSN/dsh-dafeiyu)（**状态伴侣版**，镜像 Agent 工作状态）定位不同——本插件不显示 DSH 状态，它是一只**会走路、会嘴臭、可以喂食和聊天**的宠物。
+- Web 形态基于 [xituisuany-max/dsh-client-ui-pet](https://github.com/xituisuany-max/dsh-client-ui-pet)，直接生活在 DSH Web/Desktop 界面中。
+- 桌面形态来自本项目原有的大肥鱼 PySide6 桌宠，可以走出 DSH 窗口，在 Windows 桌面自由活动。
 
-把独立的 PySide6 透明桌宠包装成 DSH 插件：**在 DSH 设置页加一个开关，打开后鲸鱼娘出现在桌面上**，随 DSH 一起启停。
+全部 Web 动作帧由插件自身的同源路由提供，不需要另开 `proxy-bridge`。
 
-## ✨ 功能
+## 23 套动作
 
-- **DSH 内开关**：设置 → 通用 → 「大肥鱼桌宠」显示/隐藏按钮；状态持久化，重启 DSH 自动恢复
-- **三视图行走**：左右走（自动镜像）/ 向上走 / 向下走，呼吸、摇摆、惯性、休息动画齐全
-- **三种模式**：自由散步 / 跟随鼠标 / 原地待着（右键菜单切换）
-- **互动**：左键拖拽（会侧身朝向拖动方向）、单击回嘴 + 聊天面板、双击喂食（小鱼干/蛋糕/棒棒糖/团子/钻石）、右键完整菜单
-- **AI 对话**：调用 DeepSeek API（`deepseek-chat`），每句 ≤25 字，贱兮兮但可爱，记忆最近 40 条对话
-- **天气 / 系统监控**：wttr.in 天气播报；CPU / 内存 / NVIDIA 显卡温度超限气泡提醒
-- **托盘**、置顶、鼠标穿透、开机自启、配置记忆；穿透/置顶状态重启后自动恢复
+| 动作 | 触发方式 |
+|---|---|
+| `idle` 待机 | 默认站姿 |
+| `sit` 坐姿待机 | 吸附聊天输入框上方 |
+| `sit_happy` 坐姿拍手 | 坐姿单击、双击、随机动作 |
+| `sit_wave` 坐姿挥手 | 坐姿双击、悬停、窗口失焦 |
+| `sit_think` 坐姿思考 | 坐姿且 Agent 运行中 |
+| `sit_sleep` 坐姿瞌睡 | 坐姿空闲 90 秒 |
+| `sit_eat` 坐姿干饭 | 坐姿关键词或思考干饭 |
+| `sit_stretch` 坐姿伸懒腰 | 坐姿随机动作或双击 |
+| `happy` 开心 | 单击、任务成功 |
+| `wave` 挥手 | 双击循环、悬停、窗口失焦、问候词 |
+| `sleep` 睡觉 | 双击循环、空闲、睡觉关键词 |
+| `cry` 哭哭 | 双击循环、任务失败 |
+| `think` 思考 | Agent 运行中 |
+| `drag` 拖拽 | 拖动宠物 |
+| `eat` 干饭 | 右键点播、吃饭关键词、思考时随机触发 |
+| `dance` 跳舞 | 双击、成功庆祝、跳舞关键词 |
+| `blush` 害羞 | 长按摸头、双击、夸奖关键词 |
+| `surprise` 惊吓 | 任务开始、页面恢复可见 |
+| `stretch` 伸懒腰 | 随机小动作 |
+| `angry` 生气 | 连续两次工具错误、生气关键词 |
+| `music` 唱歌 | 双击、唱歌关键词 |
+| `swim` 游泳 | 快速甩出、游泳关键词 |
+| `wait` 等待 | 审批等待、长任务超过 60 秒 |
 
-## 📦 结构
+## 完整交互
 
-```
-dsh-plugin-dafeiyu-pet/
-├── lib/index.js        # 服务端插件：开关状态 + 进程启停 + /dafeiyu-pet 路由
-├── client.js           # 客户端 bundle：设置页「通用」槽位的开关行
-├── pet/                # 桌宠程序（源自 1190fasheqi/dafeiyu-pet，MIT）
-│   ├── 桌宠.py
-│   ├── requirements.txt
-│   └── sprites/
-├── docs/images/        # README 预览图
-└── scripts/
-    ├── install.ps1     # 一键安装（junction + 插件注册 + 依赖链接 + 可选 venv）
-    └── uninstall.ps1   # 一键卸载
-```
+- 拖动后自动吸附四角或聊天输入框上方左/中/右位置；窗口缩放后自动重排。
+- 快速甩出触发游泳动画，然后回弹到最近吸附点。
+- 单击、600ms 长按、双击动作循环、悬停 1.5 秒、滚轮 80%–150% 缩放。
+- 右键动作滑动选择器：滚轮或拖动预览全部动作，点击点播。
+- 右键设置：大小、透明度、台词、整点报时、随机动作、深夜提醒、Token 日预算、重置和隐藏。
+- 会话联动：任务开始、运行、长任务、审批、连续出错、成功、失败、空闲和新指令唤醒。
+- 关键词触发：睡觉、跳舞、唱歌、吃饭、辛苦、摸摸、可爱、生气、游泳、你好等。
+- 时间行为：时段问候、整点报时、23–6 点深夜提醒、40–90 秒随机动作。
+- Token 汇报：按天累计会话 Token 增量，显示已用量和预算剩余量。
+- 粒子效果：爱心、音符、泪滴、Zzz、泡泡、脸红与生气符号。
+- 偏好通过 `localStorage` 持久化；动作有优先级与自动恢复规则。
 
-## 🚀 安装
-
-**系统要求**：Windows 10/11 + DSH Desktop；Python 3.11+（仅首次准备桌宠环境时需要）。
+## 安装
 
 ```powershell
-# 1. 克隆仓库
 git clone https://github.com/minghaoxia61-web/dsh-dafeiyu.git
 cd dsh-dafeiyu
-
-# 2. 安装插件（首次带 -SetupPet 准备桌宠 Python 环境；国内用户建议加 -PipIndex 镜像）
-powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -SetupPet -PipIndex https://pypi.tuna.tsinghua.edu.cn/simple
-
-# 3. 完全退出 DSH Desktop（托盘退出，不是关标签页）后重新打开
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -SetupPet
 ```
 
-> 命令行 `dsh web` 用户：`powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Profile web`
->
-> 安装脚本幂等，可重复执行；`-PipIndex` 仅在使用 `-SetupPet` 时生效。
+完全退出并重新打开 DSH Desktop。Web 形态会自动出现；桌面形态可在
+**设置 → 通用 → 大肥鱼桌面版**中显示或隐藏。
 
-### 桌宠目录解析顺序（无硬编码路径）
-
-1. 插件 `Config.petDir`（cordis 配置中设置）
-2. 环境变量 `DSH_DAFEIYU_PET_DIR`
-3. 插件包内自带的 `pet/` 目录
-
-## 🎮 使用
-
-1. 打开 DSH Desktop → **设置 → 通用**
-2. 找到「大肥鱼桌宠」行，点「**显示**」→ 鲸鱼娘出现在桌面
-3. 右键桌宠：模式 / 大小 / 喂食 / 说句话 / 鼠标穿透 / 置顶 / 设置 Key（AI 对话）/ 退出
-
-## 🗑️ 卸载
+`dsh web` profile：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1
-# 重启 DSH Desktop
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1 -Profile web
 ```
 
-## 🧩 技术说明（写给插件作者）
+## 验证
 
-- **为什么用自有 HTTP 路由而不是设置 RPC？** DSH 的 `dsh-host-apiproxy` 通过硬编码白名单
-  `WEB_SETTINGS_NAMESPACES` 控制哪些设置命名空间对 web 客户端开放，**第三方命名空间默认
-  拒绝（`settings-not-exposed`）**。因此本插件服务端注册 `/dafeiyu-pet` 路由
-  （GET 读状态 / POST 写状态），客户端直接 fetch 绕开白名单；状态仍通过
-  `ctx.settings` 持久化到 `settings.yaml`。
-- **客户端 bundle 格式**：`window.__ModuleLoader__.load({ id, factory })`，由
-  `dsh-client-modules` 从 `dsh.client` 声明中发现并服务 `/plugins/<id>/client.js`，
-  设置行注册到 `settings.general.item` 槽位。
-- **插件注册**：通过 profile 的 `cordis.patch.yml` 以 `insert` 形式注册（安装脚本自动完成），
-  插件包以 junction 链接到 `profiles\node_modules`。
+```powershell
+npm run validate
+npm pack --dry-run
+```
 
-## 🗺️ 路线图
+验证脚本会检查 23 个动作目录、全部 1006 帧图片、连续帧编号、客户端注册表、同源素材路由和 JavaScript 语法。
 
-- [ ] 发布到 npm（`dsh plugin add dsh-dafeiyu` 一键安装）
-- [ ] PyInstaller 预打包桌宠 exe，免去用户安装 Python/PySide6
-- [ ] 可换角色（替换 `pet/sprites` 三视图即可换形象）
-- [ ] Agent 状态联动（参考状态伴侣版的做法）
+## 结构
 
-## 🤝 贡献
+```text
+├── assets/
+│   ├── whale-pet.png
+│   └── pet/{action}_0/{1..N}.png
+├── client.js                 # Web 宠物完整动作引擎
+├── lib/index.js              # 素材路由 + 桌面宠物进程控制
+├── pet/                      # PySide6 桌面宠物
+└── scripts/install.ps1       # DSH Desktop/Web 安装脚本
+```
 
-- 桌宠程序（`pet/`）源自 [1190fasheqi/dafeiyu-pet](https://github.com/1190fasheqi/dafeiyu-pet)（MIT）：
-  DeepSeek V4 Pro 二创「鲸鱼娘·大肥鱼」，贡献者 Cpanoe（AI 对话/天气/监控/打包配置）、B-A-A-GE（朝向修复）
-- 大肥鱼形象与台词取材自 DeepSeek / 鲸鱼娘 / 大肥鱼社区梗
+## 许可与署名
 
-欢迎提 Issue / PR：换皮肤、新互动、Agent 状态联动、macOS 支持等。
-
-## 📄 许可
-
-MIT。详见 [LICENSE](LICENSE)（含第三方组件与素材署名）。
+项目采用 MIT 许可证。Web 宠物代码与序列帧素材来自
+[xituisuany-max/dsh-client-ui-pet](https://github.com/xituisuany-max/dsh-client-ui-pet)（MIT）；
+桌面宠物部分源自 [1190fasheqi/dafeiyu-pet](https://github.com/1190fasheqi/dafeiyu-pet)（MIT）。

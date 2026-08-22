@@ -1,7 +1,7 @@
 {
   "name": "dsh-plugin-dafeiyu-pet",
-  "version": "0.1.0",
-  "description": "互动版大肥鱼桌宠的 DSH 插件：在 DSH 设置 → 通用 中一键开关透明桌面宠物（行走/拖拽/喂食/聊天）。Interactive BigFish desktop-pet plugin for DeepSeek Harness.",
+  "version": "0.3.0",
+  "description": "大肥鱼双形态桌宠：DSH Web 23 套序列帧动作、完整状态联动与 PySide6 桌面互动宠物。",
   "author": "dsh-plugin-dafeiyu-pet contributors",
   "repository": {
     "type": "git",
@@ -23,11 +23,25 @@
     "lib/",
     "client.js",
     "scripts/",
-    "pet/",
+    "assets/",
+    "pet/桌宠.py",
+    "pet/启动桌宠.bat",
+    "pet/桌宠.spec",
+    "pet/icon.ico",
+    "pet/LICENSE",
+    "pet/README.md",
+    "pet/requirements.txt",
+    "pet/make_zip.py",
+    "pet/preprocess.py",
+    "pet/preprocess2.py",
+    "pet/sprites/",
     "README.md",
     "README_EN.md",
     "LICENSE"
   ],
+  "scripts": {
+    "validate": "node scripts/validate.mjs"
+  },
   "dsh": {
     "client": {
       "platform": "web",
@@ -54,6 +68,9 @@
     "dsh-plugin",
     "desktop-pet",
     "桌面宠物",
+    "animated-pet",
+    "web-pet",
+    "23-actions",
     "大肥鱼",
     "鲸鱼娘"
   ],
